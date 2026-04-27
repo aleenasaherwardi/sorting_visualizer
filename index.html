@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sorting Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#0d0f14;--card:#181c26;--card2:#1e2230;--border:#2a2f3f;
+    --accent:#4f8ef7;--text:#e8eaf0;--muted:#7a8099;
+    --bar-default:#4f8ef7;--bar-compare:#f7c94f;--bar-sorted:#4f8ef7;--bar-pivot:#4f8ef7;
+    font-family:'Syne',sans-serif;
+  }
+  body{min-height:100vh;background:var(--bg);color:var(--text);}
+  .main{width:100%;min-height:100vh;}
+  .topbar{padding:22px 36px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:#12151c;position:sticky;top:0;z-index:10;}
+  .brand{font-size:22px;font-weight:800;color:var(--accent);}
+  .badge{font-size:11px;background:rgba(79,142,247,.15);color:var(--accent);border:1px solid rgba(79,142,247,.3);padding:5px 13px;border-radius:20px;font-weight:700;}
+  .page{padding:34px;}
+  .section-title{font-size:28px;font-weight:800;margin-bottom:7px;text-align:center;}
+  .section-sub{font-size:14px;color:var(--muted);margin-bottom:30px;line-height:1.6;text-align:center;max-width:700px;margin-left:auto;margin-right:auto;}
+  .cards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;justify-content:center;max-width:1100px;margin:0 auto;}
+  .algo-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;cursor:pointer;transition:.25s;position:relative;overflow:hidden;}
+  .algo-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#4f8ef7,#7b5ea7);}
+  .algo-card:hover{border-color:var(--accent);transform:translateY(-3px);box-shadow:0 10px 32px rgba(0,0,0,.35);}
+  .algo-card .icon{font-size:28px;margin-bottom:12px;}
+  .algo-card h3{font-size:16px;margin-bottom:9px;}
+  .algo-card p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;}
+  .tag{display:inline-block;font-size:10px;font-weight:800;padding:4px 10px;border-radius:20px;letter-spacing:.05em;background:rgba(79,142,247,.15);color:var(--accent);}
+  .detail-section{display:none;flex-direction:column;gap:22px;}
+  .detail-section.visible{display:flex;}
+  .back-btn{width:max-content;margin-bottom:6px;}
+  .info-row{display:flex;gap:15px;flex-wrap:wrap;}
+  .info-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:15px 18px;flex:1;min-width:140px;}
+  .label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;}
+  .value{font-size:14px;font-weight:800;font-family:'JetBrains Mono',monospace;}
+  .value.accent{color:var(--accent);}
+  .desc-pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 24px;}
+  .box h3{font-size:15px;color:var(--accent);margin-bottom:10px;}
+  .box p{font-size:13px;color:var(--muted);line-height:1.7;}
+  pre{font-family:'JetBrains Mono',monospace;font-size:12px;color:#c9d1e0;line-height:1.7;white-space:pre-wrap;}
+  .viz-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;}
+  .viz-title{font-size:15px;font-weight:800;margin-bottom:16px;color:var(--muted);}
+  .bars-container{display:flex;align-items:flex-end;gap:5px;height:230px;background:#0d0f14;border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:16px;}
+  .bar{flex:1;border-radius:4px 4px 0 0;transition:height .15s,background .15s;position:relative;min-width:9px;}
+  .bar-val{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:9px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  #compare-section .controls{justify-content:center;}
+  .btn{padding:9px 18px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;transition:.18s;}
+  .btn:hover{border-color:var(--accent);color:var(--accent);}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:white;}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .step-info{margin-left:auto;font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);}
+  .legend-dot{width:10px;height:10px;border-radius:2px;}
+  .compare-options{display:flex;gap:14px;flex-wrap:wrap;margin:18px auto;justify-content:center;align-items:center;max-width:900px;}
+  .check-card{background:var(--card);border:1px solid var(--border);padding:12px 15px;border-radius:10px;font-size:13px;cursor:pointer;}
+  .check-card input{margin-right:8px;}
+  .compare-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:20px;}
+  .mini-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;}
+  .mini-panel h3{font-size:15px;margin-bottom:12px;color:var(--accent);}
+  .mini-bars{height:190px;}
+  .result-box{margin-top:20px;background:rgba(79,142,247,.12);border:1px solid rgba(79,142,247,.35);padding:18px;border-radius:14px;font-size:18px;font-weight:800;}
+  @media(max-width:800px){.page{padding:22px;}.desc-pair{grid-template-columns:1fr;}.topbar{padding:18px 22px;}}
+</style>
+</head>
+<body>
+<main class="main">
+  <div class="topbar">
+    <div class="brand">Sorting Visualizer</div>
+    <div class="badge" id="page-badge">Learn & Visualize</div>
+  </div>
+
+  <section class="page" id="home-section">
+    <div class="section-title">Learn Sorting Algorithms</div>
+    <div class="section-sub">Click any card to explore explanation, pseudocode and visualizer. Use Compare to visualize 2 or 3 algorithms together.</div>
+    <div class="cards-grid">
+      <div class="algo-card" onclick="showAlgo('bubble')">
+        <div class="icon">🫧</div>
+        <h3>Bubble Sort</h3>
+        <p>Repeatedly swaps adjacent elements that are out of order, bubbling the largest unsorted element to its correct position.</p>
+        <span class="tag">Easy</span>
+      </div>
+
+      <div class="algo-card" onclick="showAlgo('insertion')">
+        <div class="icon">🔢</div>
+        <h3>Insertion Sort</h3>
+        <p>Builds the sorted array one element at a time by inserting each element into its correct position among the already-sorted elements.</p>
+        <span class="tag">Easy</span>
+      </div>
+
+      <div class="algo-card" onclick="showAlgo('selection')">
+        <div class="icon">🎯</div>
+        <h3>Selection Sort</h3>
+        <p>Finds the minimum element from the unsorted part and places it at the beginning, repeating until the array is fully sorted.</p>
+        <span class="tag">Easy</span>
+      </div>
+
+      <div class="algo-card" onclick="showAlgo('merge')">
+        <div class="icon">🔀</div>
+        <h3>Merge Sort</h3>
+        <p>Divides the array in half recursively, sorts each half, then merges them back together into a single sorted array.</p>
+        <span class="tag">Medium</span>
+      </div>
+
+      <div class="algo-card" onclick="showAlgo('quick')">
+        <div class="icon">⚡</div>
+        <h3>Quick Sort</h3>
+        <p>Picks a pivot element and partitions the array so smaller elements come before it and larger elements come after it.</p>
+        <span class="tag">Medium</span>
+      </div>
+
+      <div class="algo-card" onclick="showAlgo('heap')">
+        <div class="icon">🌳</div>
+        <h3>Heap Sort</h3>
+        <p>Builds a max-heap from the array, then repeatedly extracts the maximum element to produce a sorted sequence.</p>
+        <span class="tag">Hard</span>
+      </div>
+
+      <div class="algo-card" onclick="showCompare()">
+        <div class="icon">📊</div>
+        <h3>Compare</h3>
+        <p>Select 2 or 3 algorithms and visualize their sorting process simultaneously to understand which one performs better.</p>
+        <span class="tag">Comparison</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="page detail-section" id="detail-root"></section>
+
+  <section class="page detail-section" id="compare-section">
+    <button class="btn back-btn" onclick="showHome()">← Back to Home</button>
+    <div class="section-title">Compare Algorithms</div>
+    <div class="section-sub">Choose exactly 2 or 3 algorithms, then click Start Comparison.</div>
+
+    <div class="compare-options" id="compare-options"></div>
+    <div class="controls">
+      <button class="btn primary" onclick="startComparison()">▶ Start Comparison</button>
+      <button class="btn" onclick="resetComparison()">↺ Reset</button>
+    </div>
+
+    <div class="compare-grid" id="compare-grid"></div>
+    <div class="result-box" id="best-result">Best algorithm is: —</div>
+  </section>
+</main>
+
+<script>
+const ALGOS={
+  bubble:{name:'Bubble Sort',best:'O(n)',avg:'O(n²)',worst:'O(n²)',space:'O(1)',stable:'Yes',desc:'Bubble Sort is a simple comparison-based sorting algorithm. It works by repeatedly comparing two adjacent elements and swapping them if they are in the wrong order. After every complete pass, the largest unsorted element moves to its correct position at the end of the array. This process continues until the entire array becomes sorted. Bubble Sort is easy to understand and useful for learning sorting basics, but it is not efficient for large data because it performs many comparisons and swaps.',pseudo:'for i = 0 to n-1\n  for j = 0 to n-i-2\n    if A[j] > A[j+1]\n      swap(A[j], A[j+1])'},
+  insertion:{name:'Insertion Sort',best:'O(n)',avg:'O(n²)',worst:'O(n²)',space:'O(1)',stable:'Yes',desc:'Insertion Sort builds the final sorted array one element at a time. It takes one element from the unsorted part and inserts it into the correct position in the already sorted part. It is similar to arranging playing cards in your hand. This algorithm performs well when the array is already almost sorted, but for a completely unsorted large array, it becomes slow because many elements may need to be shifted.',pseudo:'for i = 1 to n-1\n  key = A[i]\n  j = i - 1\n  while j >= 0 and A[j] > key\n    A[j+1] = A[j]\n    j--\n  A[j+1] = key'},
+  selection:{name:'Selection Sort',best:'O(n²)',avg:'O(n²)',worst:'O(n²)',space:'O(1)',stable:'No',desc:'Selection Sort divides the array into two parts: sorted and unsorted. In each pass, it searches for the smallest element from the unsorted part and swaps it with the first element of the unsorted part. Slowly, the sorted part grows from left to right. Selection Sort is easy to understand and performs fewer swaps than Bubble Sort, but it still checks almost every element many times, so it is inefficient for large input sizes.',pseudo:'for i = 0 to n-1\n  min = i\n  for j = i+1 to n-1\n    if A[j] < A[min]\n      min = j\n  swap(A[i], A[min])'},
+  merge:{name:'Merge Sort',best:'O(n log n)',avg:'O(n log n)',worst:'O(n log n)',space:'O(n)',stable:'Yes',desc:'Merge Sort is a divide-and-conquer sorting algorithm. It divides the array into two halves again and again until each part contains only one element. Then it merges these small sorted parts back together in the correct order. Merge Sort is more efficient than simple algorithms like Bubble, Selection, and Insertion Sort for large data. Its worst-case time complexity is also good, but it requires extra memory for merging.',pseudo:'mergeSort(A, left, right)\n  if left < right\n    mid = (left + right) / 2\n    mergeSort(left half)\n    mergeSort(right half)\n    merge both halves'},
+  quick:{name:'Quick Sort',best:'O(n log n)',avg:'O(n log n)',worst:'O(n²)',space:'O(log n)',stable:'No',desc:'Quick Sort is also a divide-and-conquer algorithm. It chooses one element as a pivot and rearranges the array so that smaller elements come before the pivot and larger elements come after it. Then the same process is repeated for the left and right parts. Quick Sort is usually very fast in practice, but if the pivot is chosen badly, its worst-case time complexity becomes O(n²).',pseudo:'quickSort(A, low, high)\n  if low < high\n    pivot = partition(A)\n    quickSort(left side)\n    quickSort(right side)'},
+  heap:{name:'Heap Sort',best:'O(n log n)',avg:'O(n log n)',worst:'O(n log n)',space:'O(1)',stable:'No',desc:'Heap Sort uses a special tree-based structure called a heap. First, it converts the array into a max heap, where the largest element is at the root. Then it repeatedly swaps the largest element with the last unsorted element and reduces the heap size. Heap Sort has a guaranteed O(n log n) worst-case time complexity and does not need much extra space, but it is slightly harder to understand compared to simpler sorting algorithms.',pseudo:'build max heap\nfor i = n-1 down to 1\n  swap(A[0], A[i])\n  heapify(A, i, 0)'}
+};
+
+const state={};
+const detailRoot=document.getElementById('detail-root');
+
+Object.keys(ALGOS).forEach(key=>{
+  const a=ALGOS[key];
+  const div=document.createElement('div');
+  div.className='detail-section';
+  div.id=`detail-${key}`;
+  div.innerHTML=`
+    <button class="btn back-btn" onclick="showHome()">← Back to Home</button>
+    <div class="section-title">${a.name}</div>
+    <div class="info-row">
+      <div class="info-card"><div class="label">Worst Case Time Complexity</div><div class="value accent">${a.worst}</div></div>
+    </div>
+    <div class="desc-pair">
+      <div class="box"><h3>Theory Explanation</h3><p>${a.desc}</p></div>
+      <div class="box"><h3>Pseudocode</h3><pre>${a.pseudo}</pre></div>
+    </div>
+    <div class="viz-panel">
+      <div class="viz-title">Interactive Visualizer — ${a.name}</div>
+      <div class="bars-container" id="bars-${key}"></div>
+      <div class="controls">
+        <button class="btn primary" onclick="generateArray('${key}')">⚙ Generate Array</button>
+        <button class="btn" id="prev-${key}" onclick="stepPrev('${key}')" disabled>◀ Prev</button>
+        <button class="btn" id="play-${key}" onclick="togglePlay('${key}')">▶ Play</button>
+        <button class="btn" id="next-${key}" onclick="stepNext('${key}')" disabled>Next ▶</button>
+        <button class="btn" id="reset-${key}" onclick="resetViz('${key}')" disabled>↺ Reset</button>
+        <span class="step-info" id="step-info-${key}">Generate an array to begin</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#4f8ef7"></div>Default</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f7c94f"></div>Comparing</div>
+        
+      </div>
+    </div>`;
+  detailRoot.appendChild(div);
+});
+
+document.getElementById('compare-options').innerHTML=Object.keys(ALGOS).map(k=>
+  `<label class="check-card"><input type="checkbox" value="${k}">${ALGOS[k].name}</label>`
+).join('');
+
+function showHome(){
+  stopAll();
+  document.getElementById('home-section').style.display='block';
+  detailRoot.classList.remove('visible');
+  document.querySelectorAll('#detail-root .detail-section').forEach(d=>d.classList.remove('visible'));
+  document.getElementById('compare-section').classList.remove('visible');
+  document.getElementById('page-badge').textContent='Learn & Visualize';
+}
+
+function showAlgo(key){
+  stopAll();
+  document.getElementById('home-section').style.display='none';
+  document.getElementById('compare-section').classList.remove('visible');
+  detailRoot.classList.add('visible');
+  document.querySelectorAll('#detail-root .detail-section').forEach(d=>d.classList.remove('visible'));
+  document.getElementById(`detail-${key}`).classList.add('visible');
+  document.getElementById('page-badge').textContent=`${ALGOS[key].avg} average`;
+}
+
+function showCompare(){
+  stopAll();
+  document.getElementById('home-section').style.display='none';
+  detailRoot.classList.remove('visible');
+  document.querySelectorAll('#detail-root .detail-section').forEach(d=>d.classList.remove('visible'));
+  document.getElementById('compare-section').classList.add('visible');
+  document.getElementById('page-badge').textContent='Compare Algorithms';
+}
+
+function randomArray(){return Array.from({length:15},()=>Math.floor(Math.random()*15)+1);}
+
+function generateArray(key){
+  const arr=randomArray();
+  const steps=computeSteps(key,arr.slice());
+  state[key]={steps,step:0,playing:false,timer:null};
+  renderStep(key,0,`bars-${key}`,`step-info-${key}`);
+  document.getElementById(`prev-${key}`).disabled=true;
+  document.getElementById(`next-${key}`).disabled=false;
+  document.getElementById(`reset-${key}`).disabled=false;
+}
+
+function computeSteps(type,arr){
+  const steps=[]; const n=arr.length;
+  const snap=(a,highlights=[],sorted=[],pivot=-1,msg='')=>steps.push({arr:a.slice(),highlights,sorted:sorted.slice(),pivot,msg});
+  snap(arr,[],[],-1,'Initial array');
+
+  if(type==='bubble'){
+    let sorted=[];
+    for(let i=0;i<n-1;i++){
+      for(let j=0;j<n-i-1;j++){
+        snap(arr,[j,j+1],sorted,-1,`Comparing ${arr[j]} and ${arr[j+1]}`);
+        if(arr[j]>arr[j+1]){[arr[j],arr[j+1]]=[arr[j+1],arr[j]];snap(arr,[j,j+1],sorted,-1,'Swapped');}
+      }
+      sorted.unshift(n-1-i);snap(arr,[],sorted,-1,`Pass ${i+1} complete`);
+    }
+    snap(arr,[],[...Array(n).keys()],-1,'Array sorted!');
+  }
+
+  else if(type==='insertion'){
+    for(let i=1;i<n;i++){
+      let key=arr[i],j=i-1;snap(arr,[i],[...Array(i).keys()],-1,`Picking ${key}`);
+      while(j>=0&&arr[j]>key){snap(arr,[j,j+1],[], -1,`Shifting ${arr[j]}`);arr[j+1]=arr[j];j--;}
+      arr[j+1]=key;snap(arr,[j+1],[], -1,`Inserted ${key}`);
+    }
+    snap(arr,[],[...Array(n).keys()],-1,'Array sorted!');
+  }
+
+  else if(type==='selection'){
+    let sorted=[];
+    for(let i=0;i<n-1;i++){
+      let min=i;snap(arr,[i],sorted,i,'Finding minimum');
+      for(let j=i+1;j<n;j++){snap(arr,[j,min],sorted,min,`Comparing ${arr[j]} and ${arr[min]}`);if(arr[j]<arr[min])min=j;}
+      [arr[i],arr[min]]=[arr[min],arr[i]];sorted.push(i);snap(arr,[i,min],sorted,-1,'Minimum placed');
+    }
+    snap(arr,[],[...Array(n).keys()],-1,'Array sorted!');
+  }
+
+  else if(type==='merge'){
+    function ms(l,r){if(l>=r)return;let m=Math.floor((l+r)/2);ms(l,m);ms(m+1,r);merge(l,m,r);}
+    function merge(l,m,r){let L=arr.slice(l,m+1),R=arr.slice(m+1,r+1),i=0,j=0,k=l;
+      while(i<L.length&&j<R.length){snap(arr,[l+i,m+1+j],[],-1,`Comparing ${L[i]} and ${R[j]}`);arr[k++]=(L[i]<=R[j])?L[i++]:R[j++];snap(arr,[],[],-1,'Placed element');}
+      while(i<L.length){arr[k++]=L[i++];snap(arr,[],[],-1,'Copying left');}
+      while(j<R.length){arr[k++]=R[j++];snap(arr,[],[],-1,'Copying right');}
+    }
+    ms(0,n-1);snap(arr,[],[...Array(n).keys()],-1,'Array sorted!');
+  }
+
+  else if(type==='quick'){
+    function qs(lo,hi){if(lo>=hi)return;let p=part(lo,hi);qs(lo,p-1);qs(p+1,hi);}
+    function part(lo,hi){let pivot=arr[hi],i=lo-1;snap(arr,[hi],[],hi,`Pivot ${pivot}`);
+      for(let j=lo;j<hi;j++){snap(arr,[j,hi],[],hi,`Comparing ${arr[j]} with pivot`);if(arr[j]<=pivot){i++;[arr[i],arr[j]]=[arr[j],arr[i]];snap(arr,[i,j],[],hi,'Swapped');}}
+      [arr[i+1],arr[hi]]=[arr[hi],arr[i+1]];snap(arr,[i+1],[],i+1,'Pivot placed');return i+1;
+    }
+    qs(0,n-1);snap(arr,[],[...Array(n).keys()],-1,'Array sorted!');
+  }
+
+  else if(type==='heap'){
+    function heapify(size,i){let largest=i,l=2*i+1,r=2*i+2;snap(arr,[i,l,r].filter(x=>x<size),[],i,'Heapifying');
+      if(l<size&&arr[l]>arr[largest])largest=l;if(r<size&&arr[r]>arr[largest])largest=r;
+      if(largest!==i){[arr[i],arr[largest]]=[arr[largest],arr[i]];snap(arr,[i,largest],[],i,'Swapped');heapify(size,largest);}
+    }
+    for(let i=Math.floor(n/2)-1;i>=0;i--)heapify(n,i);
+    let sorted=[];
+    for(let i=n-1;i>0;i--){[arr[0],arr[i]]=[arr[i],arr[0]];sorted.unshift(i);snap(arr,[0,i],sorted,-1,'Moved max to end');heapify(i,0);}
+    snap(arr,[],[...Array(n).keys()],-1,'Array sorted!');
+  }
+  return steps;
+}
+
+function drawBars(containerId,step){
+  const cont=document.getElementById(containerId); if(!cont)return;
+  cont.innerHTML='';
+  const maxVal=Math.max(...step.arr);
+  const isFinal = step.msg && step.msg.includes('Array sorted');
+
+  // Marks bars green when they are already in their correct sorted position
+  const sortedCopy = [...step.arr].sort((a,b)=>a-b);
+  const correctPositions = step.arr.map((v,i)=>v===sortedCopy[i]);
+
+  step.arr.forEach((v,i)=>{
+    const bar=document.createElement('div');
+    bar.className='bar';
+    bar.style.height=`${(v/maxVal)*170}px`;
+
+    let bg='var(--bar-default)';
+    // removed green sorted coloring
+    if(step.highlights&&step.highlights.includes(i)) bg='var(--bar-compare)';
+
+    bar.style.background=bg;
+    const val=document.createElement('div');
+    val.className='bar-val';
+    val.textContent=v;
+    bar.appendChild(val);
+    cont.appendChild(bar);
+  });
+}
+
+function renderStep(key,idx,containerId,infoId){
+  const s=state[key]; if(!s||!s.steps[idx])return;
+  const step=s.steps[idx]; drawBars(containerId,step);
+  document.getElementById(infoId).textContent=`Step ${idx+1}/${s.steps.length} — ${step.msg}`;
+}
+function stepNext(key){const s=state[key];if(!s)return;if(s.step<s.steps.length-1){s.step++;renderStep(key,s.step,`bars-${key}`,`step-info-${key}`);}updateButtons(key);}
+function stepPrev(key){const s=state[key];if(!s)return;if(s.step>0){s.step--;renderStep(key,s.step,`bars-${key}`,`step-info-${key}`);}updateButtons(key);}
+function updateButtons(key){const s=state[key];document.getElementById(`prev-${key}`).disabled=s.step===0;document.getElementById(`next-${key}`).disabled=s.step>=s.steps.length-1;}
+function togglePlay(key){const s=state[key];if(!s)return;s.playing?stopPlay(key):startPlay(key);}
+function startPlay(key){const s=state[key];s.playing=true;document.getElementById(`play-${key}`).textContent='⏸ Pause';s.timer=setInterval(()=>{if(s.step>=s.steps.length-1){stopPlay(key);return;}stepNext(key);},300);}
+function stopPlay(key){const s=state[key];if(!s)return;s.playing=false;clearInterval(s.timer);const btn=document.getElementById(`play-${key}`);if(btn)btn.textContent='▶ Play';}
+function resetViz(key){const s=state[key];if(!s)return;stopPlay(key);s.step=0;renderStep(key,0,`bars-${key}`,`step-info-${key}`);updateButtons(key);}
+function stopAll(){Object.keys(state).forEach(k=>{if(state[k])stopPlay(k);});if(window.compareTimer)clearInterval(window.compareTimer);}
+
+function startComparison(){
+  if(window.compareTimer)clearInterval(window.compareTimer);
+  const selected=[...document.querySelectorAll('#compare-options input:checked')].map(x=>x.value);
+  if(selected.length<2||selected.length>3){alert('Please select exactly 2 or 3 algorithms.');return;}
+  const base=randomArray();
+  const grid=document.getElementById('compare-grid');
+  grid.innerHTML='';
+  const compareState={};
+  selected.forEach(k=>{
+    const steps=computeSteps(k,base.slice());
+    compareState[k]={steps,step:0};
+    grid.innerHTML+=`<div class="mini-panel"><h3>${ALGOS[k].name}</h3><div class="bars-container mini-bars" id="compare-bars-${k}"></div><div class="step-info" id="compare-info-${k}">Starting...</div></div>`;
+  });
+  selected.forEach(k=>{drawBars(`compare-bars-${k}`,compareState[k].steps[0]);document.getElementById(`compare-info-${k}`).textContent=`Steps: ${compareState[k].steps.length}`;});
+  document.getElementById('best-result').textContent='Best algorithm is: calculating...';
+  setTimeout(()=>{
+    document.getElementById('compare-grid').scrollIntoView({behavior:'smooth',block:'start'});
+  },100);
+
+  window.compareTimer=setInterval(()=>{
+    let done=true;
+    selected.forEach(k=>{
+      const s=compareState[k];
+      if(s.step<s.steps.length-1){s.step++;done=false;}
+      drawBars(`compare-bars-${k}`,s.steps[s.step]);
+      document.getElementById(`compare-info-${k}`).textContent=`Step ${s.step+1}/${s.steps.length}`;
+    });
+    if(done){
+      clearInterval(window.compareTimer);
+      const best=selected.reduce((a,b)=>compareState[a].steps.length<=compareState[b].steps.length?a:b);
+      document.getElementById('best-result').textContent=`Best algorithm is: ${ALGOS[best].name} (${compareState[best].steps.length} visualization steps)`;
+    }
+  },300);
+}
+
+function resetComparison(){
+  if(window.compareTimer)clearInterval(window.compareTimer);
+  document.getElementById('compare-grid').innerHTML='';
+  document.getElementById('best-result').textContent='Best algorithm is: —';
+}
+</script>
+</body>
+</html>
